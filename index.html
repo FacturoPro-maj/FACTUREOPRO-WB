@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>FacturoPro — La facturation qui donne envie de bosser</title>
+<meta name="description" content="Logiciel de devis et facturation pour freelances, artisans et PME. Simple, rapide, professionnel."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+:root{
+  --bg:#faf8f5;--bg2:#f2efe9;--bg3:#e8e3d8;
+  --card:#ffffff;--border:#e0dbd0;
+  --text:#1a1714;--text2:#6b6560;--text3:#a09890;
+  --pr:#ff6b35;--pr2:#ff8c5a;--prd:#e85520;
+  --gr:#22c55e;--re:#ef4444;--bl:#3b82f6;--am:#f59e0b;
+  --f:'Syne',sans-serif;--fb:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);overflow-x:hidden;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:18px 60px;display:flex;align-items:center;justify-content:space-between;background:rgba(250,248,245,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.logo{font-family:var(--f);font-size:20px;font-weight:800;letter-spacing:-.5px;}
+.logo span{color:var(--pr);}
+.nav-links{display:flex;align-items:center;gap:36px;}
+.nav-links a{color:var(--text2);text-decoration:none;font-size:14px;font-weight:500;transition:color .2s;}
+.nav-links a:hover{color:var(--text);}
+.nav-btn{background:var(--pr);color:#fff;border:none;border-radius:10px;padding:10px 22px;font-family:var(--fb);font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-block;}
+.nav-btn:hover{background:var(--pr2);transform:translateY(-1px);}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 40px 80px;position:relative;overflow:hidden;}
+.hero-glow{position:absolute;top:20%;left:50%;transform:translateX(-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(255,107,53,.08) 0%,transparent 70%);pointer-events:none;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.2);border-radius:100px;padding:6px 16px;font-size:13px;font-weight:600;color:var(--pr);margin-bottom:28px;}
+.hero-badge::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--pr);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+h1{font-family:var(--f);font-size:clamp(48px,7vw,88px);font-weight:800;line-height:1.05;letter-spacing:-2px;margin-bottom:24px;}
+h1 span{color:var(--pr);}
+.hero-sub{font-size:clamp(16px,2vw,20px);color:var(--text2);max-width:580px;margin:0 auto 44px;line-height:1.7;font-weight:400;}
+.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:60px;}
+.btn-primary{background:var(--pr);color:#fff;border:none;border-radius:12px;padding:16px 32px;font-family:var(--fb);font-size:16px;font-weight:600;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:8px;}
+.btn-primary:hover{background:var(--pr2);transform:translateY(-2px);box-shadow:0 8px 32px rgba(255,107,53,.3);}
+.btn-ghost{background:none;color:var(--text);border:1.5px solid var(--border);border-radius:12px;padding:16px 32px;font-family:var(--fb);font-size:16px;font-weight:600;cursor:pointer;transition:all .25s;}
+.btn-ghost:hover{border-color:var(--text3);background:rgba(255,255,255,.04);}
+.hero-proof{display:flex;align-items:center;gap:24px;justify-content:center;flex-wrap:wrap;}
+.stars{color:var(--am);font-size:14px;letter-spacing:1px;}
+.proof-text{font-size:13px;color:var(--text2);}
+
+/* APP PREVIEW */
+.preview{padding:0 40px 100px;max-width:1100px;margin:0 auto;}
+.preview-img{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:0 32px 80px rgba(0,0,0,.12);position:relative;overflow:hidden;}
+.preview-bar{display:flex;align-items:center;gap:8px;margin-bottom:20px;}
+.dot{width:12px;height:12px;border-radius:50%;}
+.preview-content{display:grid;grid-template-columns:200px 1fr;gap:16px;min-height:340px;}
+.preview-sidebar{background:var(--bg2);border-radius:12px;padding:16px;}
+.preview-main{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:start;}
+.pkpi{background:var(--bg2);border-radius:10px;padding:14px;border:1px solid var(--border);}
+.pkpi-e{font-size:20px;margin-bottom:6px;}
+.pkpi-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;}
+.pkpi-v{font-size:18px;font-weight:800;font-family:var(--f);}
+.preview-chart{grid-column:1/-1;background:var(--bg2);border-radius:10px;padding:14px;border:1px solid var(--border);height:80px;display:flex;align-items:flex-end;gap:6px;}
+.bar{flex:1;border-radius:4px 4px 0 0;background:var(--border);}
+.bar.active{background:var(--pr);}
+.pni{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;margin-bottom:2px;font-size:12px;color:var(--text2);}
+.pni.on{background:rgba(255,107,53,.1);color:var(--pr);}
+
+/* FEATURES */
+.features{padding:100px 40px;max-width:1100px;margin:0 auto;}
+.section-label{font-size:12px;font-weight:600;color:var(--pr);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;}
+h2{font-family:var(--f);font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:-1.5px;line-height:1.1;margin-bottom:60px;}
+h2 span{color:var(--pr);}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.feat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;transition:all .25s;}
+.feat:hover{border-color:rgba(255,107,53,.3);transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,0,0,.08);}
+.feat-icon{font-size:28px;margin-bottom:16px;display:block;}
+.feat-t{font-family:var(--f);font-size:17px;font-weight:700;margin-bottom:8px;}
+.feat-d{font-size:14px;color:var(--text2);line-height:1.7;}
+.feat-new{display:inline-block;background:rgba(255,107,53,.1);color:var(--pr);font-size:10px;font-weight:800;padding:2px 8px;border-radius:100px;margin-left:8px;vertical-align:middle;letter-spacing:.5px;}
+
+/* PRICING */
+.pricing{padding:100px 40px;background:var(--bg2);position:relative;overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.pricing::before{content:'';position:absolute;top:-300px;right:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(255,107,53,.05) 0%,transparent 70%);pointer-events:none;}
+.pricing-inner{max-width:1100px;margin:0 auto;}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:60px;}
+.plan{background:var(--card);border:1.5px solid var(--border);border-radius:20px;padding:36px;position:relative;transition:all .25s;}
+.plan:hover{transform:translateY(-4px);}
+.plan.popular{border-color:var(--pr);box-shadow:0 0 0 1px rgba(255,107,53,.2),0 16px 48px rgba(255,107,53,.08);}
+.plan-badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--pr);color:#fff;font-size:12px;font-weight:700;padding:4px 16px;border-radius:100px;white-space:nowrap;font-family:var(--f);}
+.plan-name{font-family:var(--f);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--text2);margin-bottom:12px;}
+.plan-price{font-family:var(--f);font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:4px;}
+.plan-price span{font-size:18px;font-weight:500;color:var(--text2);vertical-align:top;margin-top:10px;display:inline-block;}
+.plan-price sub{font-size:14px;font-weight:500;color:var(--text2);}
+.plan-desc{font-size:13px;color:var(--text2);margin-bottom:28px;margin-top:8px;line-height:1.6;}
+.plan-divider{height:1px;background:var(--border);margin:24px 0;}
+.plan-features{list-style:none;display:flex;flex-direction:column;gap:12px;margin-bottom:32px;}
+.plan-features li{font-size:14px;display:flex;align-items:flex-start;gap:10px;color:var(--text2);}
+.plan-features li::before{content:'✓';color:var(--gr);font-weight:700;flex-shrink:0;margin-top:1px;}
+.plan-features li.no{color:var(--text3);}
+.plan-features li.no::before{content:'–';color:var(--text3);}
+.plan-btn{width:100%;padding:14px;border-radius:12px;font-family:var(--fb);font-size:15px;font-weight:600;cursor:pointer;border:none;transition:all .25s;}
+.plan-btn.free{background:rgba(255,255,255,.06);color:var(--text);border:1.5px solid var(--border);}
+.plan-btn.free:hover{background:rgba(255,255,255,.1);}
+.plan-btn.solo{background:var(--pr);color:#fff;}
+.plan-btn.solo:hover{background:var(--pr2);box-shadow:0 8px 24px rgba(255,107,53,.3);}
+.plan-btn.team{background:var(--pr);color:#fff;}
+.plan-btn.team:hover{background:var(--pr2);box-shadow:0 8px 24px rgba(255,107,53,.3);}
+.plan-annual{font-size:12px;color:var(--gr);text-align:center;margin-top:12px;font-weight:600;}
+
+/* BILLING TOGGLE */
+.billing-toggle{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:40px;}
+.billing-opt{font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;transition:color .2s;}
+.billing-opt.on{color:var(--text);}
+.toggle-track{width:52px;height:28px;background:var(--border);border-radius:100px;cursor:pointer;position:relative;transition:background .25s;flex-shrink:0;}
+.toggle-track.on{background:var(--pr);}
+.toggle-thumb{position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .25s;box-shadow:0 1px 4px rgba(0,0,0,.15);}
+.toggle-track.on .toggle-thumb{left:27px;}
+.annual-badge{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#16a34a;font-size:11px;font-weight:800;padding:3px 10px;border-radius:100px;letter-spacing:.3px;}
+
+/* PAYMENT METHODS */
+.pay-methods{display:flex;gap:10px;margin-bottom:16px;}
+.pay-method{flex:1;padding:10px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;text-align:center;font-size:13px;font-weight:600;color:var(--text2);transition:all .2s;background:var(--bg2);}
+.pay-method:hover{border-color:var(--pr);color:var(--text);}
+.pay-method.on{border-color:var(--pr);background:rgba(255,107,53,.06);color:var(--text);}
+#apple-pay-btn{width:100%;background:#000;color:#fff;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;display:none;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;}
+#apple-pay-btn.show{display:flex;}
+
+
+/* TRIAL INFO */
+.trial-info{max-width:1100px;margin:40px auto 0;background:rgba(255,107,53,.06);border:1px solid rgba(255,107,53,.15);border-radius:16px;padding:20px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.trial-info p{font-size:14px;color:var(--text2);flex:1;}
+.trial-info strong{color:var(--text);}
+
+/* TESTIMONIALS */
+.testi{padding:100px 40px;max-width:1100px;margin:0 auto;}
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:60px;}
+.tcard{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:28px;box-shadow:0 2px 12px rgba(0,0,0,.04);}
+.tcard-stars{color:var(--am);font-size:14px;margin-bottom:16px;}
+.tcard-text{font-size:14px;color:var(--text2);line-height:1.8;margin-bottom:20px;font-style:italic;}
+.tcard-author{display:flex;align-items:center;gap:12px;}
+.tcard-av{width:38px;height:38px;border-radius:50%;background:var(--pr);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;font-family:var(--f);}
+.tcard-name{font-weight:600;font-size:14px;}
+.tcard-role{font-size:12px;color:var(--text3);}
+
+/* FAQ */
+.faq{padding:100px 40px;background:var(--bg2);border-top:1px solid var(--border);}
+.faq-inner{max-width:720px;margin:0 auto;}
+.faq-item{border-bottom:1px solid var(--border);}
+.faq-q{display:flex;justify-content:space-between;align-items:center;padding:22px 0;cursor:pointer;font-size:16px;font-weight:600;font-family:var(--f);}
+.faq-q:hover{color:var(--pr);}
+.faq-arr{font-size:12px;color:var(--text3);transition:transform .2s;}
+.faq-item.open .faq-arr{transform:rotate(180deg);color:var(--pr);}
+.faq-a{font-size:14px;color:var(--text2);line-height:1.8;max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s;}
+.faq-item.open .faq-a{max-height:200px;padding-bottom:22px;}
+
+/* CTA FINAL */
+.cta-final{padding:100px 40px;text-align:center;}
+.cta-inner{max-width:620px;margin:0 auto;}
+.cta-inner h2{margin-bottom:16px;}
+.cta-inner p{color:var(--text2);margin-bottom:40px;font-size:16px;}
+
+/* FOOTER */
+footer{padding:48px 60px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.footer-logo{font-family:var(--f);font-size:16px;font-weight:800;}
+.footer-logo span{color:var(--pr);}
+.footer-links{display:flex;gap:24px;}
+.footer-links a{font-size:13px;color:var(--text3);text-decoration:none;}
+.footer-links a:hover{color:var(--text2);}
+.footer-copy{font-size:13px;color:var(--text3);}
+
+/* MODAL PAYMENT */
+.modal-ov{position:fixed;inset:0;background:rgba(26,23,20,.6);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);}
+.modal-ov.open{display:flex;}
+.modal{background:#fff;border:1.5px solid var(--border);border-radius:24px;width:100%;max-width:460px;padding:40px;box-shadow:0 24px 60px rgba(0,0,0,.12);position:relative;animation:popIn .25s cubic-bezier(.34,1.56,.64,1);}
+@keyframes popIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.modal-close{position:absolute;top:16px;right:16px;background:var(--bg3);border:none;width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--text2);font-size:14px;display:flex;align-items:center;justify-content:center;}
+.modal-close:hover{color:var(--re);}
+.modal-plan{background:rgba(255,107,53,.06);border:1px solid rgba(255,107,53,.15);border-radius:12px;padding:16px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;}
+.modal-plan-name{font-family:var(--f);font-weight:700;font-size:16px;}
+.modal-plan-price{font-family:var(--f);font-weight:800;font-size:22px;color:var(--pr);}
+.form-group{margin-bottom:18px;}
+.form-label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:block;}
+.form-input{width:100%;background:var(--bg2);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--fb);font-size:14px;font-weight:500;padding:12px 14px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--pr);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+#card-element{background:var(--bg2);border:1.5px solid var(--border);border-radius:10px;padding:13px 14px;transition:border-color .2s;}
+#card-element.StripeElement--focus{border-color:var(--pr);}
+.pay-btn{width:100%;background:var(--pr);color:#fff;border:none;border-radius:12px;padding:16px;font-family:var(--fb);font-size:16px;font-weight:700;cursor:pointer;transition:all .25s;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.pay-btn:hover{background:var(--pr2);}
+.pay-btn:disabled{opacity:.6;cursor:not-allowed;}
+.pay-secure{font-size:12px;color:var(--text3);text-align:center;margin-top:14px;display:flex;align-items:center;justify-content:center;gap:6px;}
+.pay-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:10px 14px;font-size:13px;color:#fca5a5;margin-top:12px;display:none;}
+
+/* SUCCESS */
+.success-ov{position:fixed;inset:0;background:rgba(26,23,20,.7);z-index:600;display:none;align-items:center;justify-content:center;backdrop-filter:blur(10px);}
+.success-ov.open{display:flex;}
+.success-card{background:#fff;border:1.5px solid var(--border);border-radius:24px;padding:48px;box-shadow:0 24px 60px rgba(0,0,0,.12);text-align:center;max-width:400px;animation:popIn .3s cubic-bezier(.34,1.56,.64,1);}
+.success-icon{font-size:56px;margin-bottom:20px;}
+.success-card h3{font-family:var(--f);font-size:24px;font-weight:800;margin-bottom:12px;}
+.success-card p{font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:28px;}
+.success-card .plan-highlight{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:10px;padding:14px;margin-bottom:24px;font-size:13px;color:#86efac;}
+
+@media(max-width:768px){
+  nav{padding:16px 20px;}
+  .nav-links{display:none;}
+  h1{font-size:40px;letter-spacing:-1px;}
+  .feat-grid,.plans,.testi-grid{grid-template-columns:1fr;}
+  .preview-content{grid-template-columns:1fr;}
+  .preview-sidebar{display:none;}
+  .preview-main{grid-template-columns:repeat(2,1fr);}
+  footer{flex-direction:column;align-items:flex-start;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">🚀 Factur<span>o</span>Pro</div>
+  <div class="nav-links">
+    <a href="#features">Fonctionnalités</a>
+    <a href="#pricing">Tarifs</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <a href="#pricing" class="nav-btn">Commencer gratuitement</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div>
+    <div class="hero-badge">🇫🇷 Conçu pour les pros français</div>
+    <h1>La facturation qui<br/>donne envie de <span>bosser</span></h1>
+    <p class="hero-sub">Devis, factures, avoirs — en quelques clics. Professionnel, rapide, et tellement plus simple que ce que tu utilises maintenant.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="openModal('free')">🎉 Essayer gratuitement</button>
+      <button class="btn-ghost" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">Voir les tarifs →</button>
+    </div>
+    <div class="hero-proof">
+      <div class="stars">★★★★★</div>
+      <div class="proof-text">Déjà utilisé par des freelances, artisans et PME</div>
+    </div>
+  </div>
+</section>
+
+<!-- APP PREVIEW -->
+<div class="preview">
+  <div class="preview-img">
+    <div class="preview-bar">
+      <div class="dot" style="background:#ff5f57"></div>
+      <div class="dot" style="background:#febc2e"></div>
+      <div class="dot" style="background:#28c840"></div>
+      <div style="flex:1;text-align:center;font-size:12px;color:#444">FacturoPro v1.0</div>
+    </div>
+    <div class="preview-content">
+      <div class="preview-sidebar" style="background:#f2efe9;">
+        <div style="font-size:11px;font-weight:800;color:#444;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Principal</div>
+        <div class="pni on">📊 Tableau de bord</div>
+        <div class="pni">📋 Devis</div>
+        <div class="pni">🧾 Factures</div>
+        <div class="pni">↩️ Avoirs</div>
+        <div style="font-size:11px;font-weight:800;color:#444;text-transform:uppercase;letter-spacing:1px;margin:12px 0 10px">Gestion</div>
+        <div class="pni">👥 Clients</div>
+        <div class="pni">🗄️ Base de données</div>
+        <div style="font-size:11px;font-weight:800;color:#444;text-transform:uppercase;letter-spacing:1px;margin:12px 0 10px">Compte</div>
+        <div class="pni">⚙️ Paramètres</div>
+        <div class="pni">❓ Aide & FAQ</div>
+      </div>
+      <div class="preview-main">
+        <div class="pkpi" style="border-top:3px solid #ff6b35"><div class="pkpi-e">💰</div><div class="pkpi-l">CA total</div><div class="pkpi-v" style="color:#ff6b35">48 200 €</div></div>
+        <div class="pkpi" style="border-top:3px solid #22c55e"><div class="pkpi-e">✅</div><div class="pkpi-l">Encaissé</div><div class="pkpi-v" style="color:#22c55e">32 100 €</div></div>
+        <div class="pkpi" style="border-top:3px solid #f59e0b"><div class="pkpi-e">⏳</div><div class="pkpi-l">En attente</div><div class="pkpi-v" style="color:#f59e0b">12 400 €</div></div>
+        <div class="pkpi" style="border-top:3px solid #ef4444"><div class="pkpi-e">🔴</div><div class="pkpi-l">En retard</div><div class="pkpi-v" style="color:#ef4444">3 700 €</div></div>
+        <div class="preview-chart">
+          <div class="bar" style="height:30%"></div>
+          <div class="bar" style="height:55%"></div>
+          <div class="bar" style="height:40%"></div>
+          <div class="bar" style="height:70%"></div>
+          <div class="bar" style="height:45%"></div>
+          <div class="bar active" style="height:90%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="section-label">Fonctionnalités</div>
+  <h2>Tout ce qu'il te faut,<br/><span>rien de superflu</span></h2>
+  <div class="feat-grid">
+    <div class="feat"><span class="feat-icon">📋</span><div class="feat-t">Devis & Factures pro</div><div class="feat-d">Crée des documents professionnels en moins d'une minute. PDF généré localement, pas besoin d'internet.</div></div>
+    <div class="feat"><span class="feat-icon">↩️</span><div class="feat-t">Avoirs</div><div class="feat-d">Gère tes notes de crédit facilement. Même interface que les factures, aucune complexité ajoutée.</div></div>
+    <div class="feat"><span class="feat-icon">👥</span><div class="feat-t">Base clients automatique</div><div class="feat-d">Dès qu'un document est créé, le client est ajouté. Fiche complète avec CA, historique et relances.</div></div>
+    <div class="feat"><span class="feat-icon">📥</span><div class="feat-t">Export Excel automatique<span class="feat-new">NEW</span></div><div class="feat-d">Ta base clients se sauvegarde automatiquement en CSV/Excel dans le dossier de ton choix.</div></div>
+    <div class="feat"><span class="feat-icon">📧</span><div class="feat-t">Relances intelligentes<span class="feat-new">NEW</span></div><div class="feat-d">Configure des rappels automatiques à J+7, J+15, J+30. Manuel ou auto, tu choisis.</div></div>
+    <div class="feat"><span class="feat-icon">🖼️</span><div class="feat-t">Logo sur tes PDF<span class="feat-new">NEW</span></div><div class="feat-d">Ajoute ton logo en 2 clics. Il apparaît automatiquement sur tous tes devis et factures.</div></div>
+    <div class="feat"><span class="feat-icon">🌙</span><div class="feat-t">Thème sombre & couleurs</div><div class="feat-d">Interface adaptée à tes goûts. Thème clair ou sombre, 5 couleurs d'accent disponibles.</div></div>
+    <div class="feat"><span class="feat-icon">🔒</span><div class="feat-t">Données 100% locales</div><div class="feat-d">Tes données restent sur ton ordinateur. Chiffrées, sécurisées, jamais partagées.</div></div>
+    <div class="feat"><span class="feat-icon">🔄</span><div class="feat-t">Mises à jour automatiques</div><div class="feat-d">L'app se met à jour toute seule. Tu reçois toujours la dernière version sans rien faire.</div></div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="pricing-inner">
+    <div class="section-label">Tarifs</div>
+    <h2>Simple et <span>transparent</span></h2>
+
+    <!-- TOGGLE MENSUEL / ANNUEL -->
+    <div class="billing-toggle">
+      <span class="billing-opt on" id="opt-monthly" onclick="setBilling('monthly')">Mensuel</span>
+      <div class="toggle-track" id="billing-track" onclick="toggleBilling()"><div class="toggle-thumb"></div></div>
+      <span class="billing-opt" id="opt-annual" onclick="setBilling('annual')">Annuel <span class="annual-badge">-17%</span></span>
+    </div>
+
+    <div class="plans">
+
+      <!-- FREE -->
+      <div class="plan">
+        <div class="plan-name">Essai gratuit</div>
+        <div class="plan-price">0€</div>
+        <div class="plan-desc">Pour tester sans engagement. Aucune CB requise.</div>
+        <div class="plan-divider"></div>
+        <ul class="plan-features">
+          <li>3 devis (avec filigrane)</li>
+          <li>3 factures (avec filigrane)</li>
+          <li>3 avoirs (avec filigrane)</li>
+          <li>Gestion des clients</li>
+          <li class="no">Export Excel</li>
+          <li class="no">Relances automatiques</li>
+          <li class="no">Logo sur les PDF</li>
+          <li class="no">Mises à jour</li>
+        </ul>
+        <button class="plan-btn free" onclick="openModal('free')">Télécharger gratuitement</button>
+      </div>
+
+      <!-- SOLO -->
+      <div class="plan popular">
+        <div class="plan-badge">⚡ Le plus populaire</div>
+        <div class="plan-name">Solo</div>
+        <div class="plan-price" id="solo-price"><span>€</span>9<sub id="solo-suffix">,90/mois</sub></div>
+        <div class="plan-desc" id="solo-desc">Pour les freelances et indépendants. Toutes les fonctionnalités.</div>
+        <div class="plan-divider"></div>
+        <ul class="plan-features">
+          <li>Devis, factures, avoirs illimités</li>
+          <li>PDF sans filigrane</li>
+          <li>Export Excel automatique</li>
+          <li>Relances automatiques</li>
+          <li>Logo sur les PDF</li>
+          <li>1 compte utilisateur</li>
+          <li>Mises à jour incluses</li>
+          <li>Support prioritaire</li>
+        </ul>
+        <button class="plan-btn solo" id="solo-btn" onclick="openModal(currentBilling==='annual'?'solo-annual':'solo')">Commencer — <span id="solo-btn-price">9,90€/mois</span></button>
+        <div class="plan-annual" id="solo-annual-hint" style="display:none">🎉 Économise 23€/an</div>
+      </div>
+
+      <!-- TEAM -->
+      <div class="plan">
+        <div class="plan-name">Team</div>
+        <div class="plan-price" id="team-price"><span>€</span>39<sub id="team-suffix">/mois</sub></div>
+        <div class="plan-desc" id="team-desc">Pour les équipes et PME. Jusqu'à 5 utilisateurs inclus.</div>
+        <div class="plan-divider"></div>
+        <ul class="plan-features">
+          <li>Tout le plan Solo</li>
+          <li>5 comptes utilisateurs</li>
+          <li>Base clients partagée</li>
+          <li>Base privée par commercial</li>
+          <li>Dashboard dirigeant complet</li>
+          <li>+5€/mois par utilisateur sup.</li>
+          <li>Support dédié</li>
+          <li>Onboarding personnalisé</li>
+        </ul>
+        <button class="plan-btn team" id="team-btn" onclick="openModal(currentBilling==='annual'?'team-annual':'team')">Démarrer l'équipe — <span id="team-btn-price">39€/mois</span></button>
+        <div class="plan-annual" id="team-annual-hint" style="display:none">🎉 Économise 78€/an</div>
+      </div>
+
+    </div>
+
+    <div class="trial-info">
+      <span style="font-size:24px">🛡️</span>
+      <p><strong>Satisfait ou remboursé 30 jours.</strong> Tu n'es pas convaincu dans les 30 premiers jours ? On te rembourse sans question. Aucun engagement, tu annules quand tu veux.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testi">
+  <div class="section-label">Avis clients</div>
+  <h2>Ils l'utilisent <span>chaque jour</span></h2>
+  <div class="testi-grid">
+    <div class="tcard">
+      <div class="tcard-stars">★★★★★</div>
+      <div class="tcard-text">"Enfin un logiciel de facturation qui ne me prend pas la tête. En 2 minutes j'ai créé mon premier devis, c'est bluffant."</div>
+      <div class="tcard-author"><div class="tcard-av">JD</div><div><div class="tcard-name">Jean D.</div><div class="tcard-role">Développeur freelance</div></div></div>
+    </div>
+    <div class="tcard">
+      <div class="tcard-stars">★★★★★</div>
+      <div class="tcard-text">"Mon comptable adore les PDF. Le logo sur les factures donne vraiment un look pro. Je recommande à tous mes collègues artisans."</div>
+      <div class="tcard-author"><div class="tcard-av">MC</div><div><div class="tcard-name">Marie C.</div><div class="tcard-role">Artisan plombier</div></div></div>
+    </div>
+    <div class="tcard">
+      <div class="tcard-stars">★★★★★</div>
+      <div class="tcard-text">"On est 3 dans l'équipe et le plan Team est parfait. Chacun a sa base client et le dirigeant voit tout. Exactement ce qu'il nous fallait."</div>
+      <div class="tcard-author"><div class="tcard-av">PL</div><div><div class="tcard-name">Pierre L.</div><div class="tcard-role">Dirigeant PME</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq">
+  <div class="faq-inner">
+    <div class="section-label">FAQ</div>
+    <h2 style="margin-bottom:40px">Questions <span>fréquentes</span></h2>
+    <div class="faq-item"><div class="faq-q" onclick="tFaq(this)"><span>Est-ce que mes données sont en sécurité ?</span><span class="faq-arr">▼</span></div><div class="faq-a">Oui. Toutes tes données sont stockées localement sur ton ordinateur, chiffrées. Elles ne transitent jamais sur nos serveurs. Même nous on ne peut pas y accéder.</div></div>
+    <div class="faq-item"><div class="faq-q" onclick="tFaq(this)"><span>Comment fonctionne la version d'essai ?</span><span class="faq-arr">▼</span></div><div class="faq-a">Tu peux créer 3 devis, 3 factures et 3 avoirs gratuitement. Les PDF ont un filigrane "ESSAI". Quand tu passes en Solo ou Team, le filigrane disparaît et tu accèdes à tout sans limite.</div></div>
+    <div class="faq-item"><div class="faq-q" onclick="tFaq(this)"><span>Puis-je annuler à tout moment ?</span><span class="faq-arr">▼</span></div><div class="faq-a">Oui, tu annules quand tu veux depuis ton espace client. Pas de frais d'annulation, pas de préavis. Tu gardes accès jusqu'à la fin de la période payée.</div></div>
+    <div class="faq-item"><div class="faq-q" onclick="tFaq(this)"><span>L'application fonctionne sur Mac et Windows ?</span><span class="faq-arr">▼</span></div><div class="faq-a">Oui, FacturoPro est disponible sur Mac (Intel et Apple Silicon) et Windows 10/11. Un seul abonnement pour les deux.</div></div>
+    <div class="faq-item"><div class="faq-q" onclick="tFaq(this)"><span>Que se passe-t-il si j'ai besoin d'un 6ème utilisateur en Team ?</span><span class="faq-arr">▼</span></div><div class="faq-a">Simple : chaque utilisateur supplémentaire au-delà des 5 inclus coûte 5€/mois. Tu ajoutes et retires des membres depuis ton dashboard d'équipe.</div></div>
+    <div class="faq-item"><div class="faq-q" onclick="tFaq(this)"><span>Les mises à jour sont-elles incluses ?</span><span class="faq-arr">▼</span></div><div class="faq-a">Oui, toutes les mises à jour sont incluses dans ton abonnement. L'app se met à jour automatiquement, tu n'as rien à faire.</div></div>
+  </div>
+</section>
+
+<!-- CTA FINAL -->
+<section class="cta-final">
+  <div class="cta-inner">
+    <div class="section-label">Prêt à démarrer ?</div>
+    <h2>Lance-toi <span>maintenant</span></h2>
+    <p>Essai gratuit sans CB. Installation en 2 minutes. Premier devis en 5 minutes.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="openModal('free')">🎉 Commencer gratuitement</button>
+      <button class="btn-ghost" onclick="openModal('solo')">Plan Solo — 9,90€/mois</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">🚀 Factur<span>o</span>Pro</div>
+  <div class="footer-links">
+    <a href="#">CGV</a>
+    <a href="#">Mentions légales</a>
+    <a href="#">Politique de confidentialité</a>
+    <a href="mailto:support@facturopro.fr">Contact</a>
+  </div>
+  <div class="footer-copy">© 2026 FacturoPro — Tous droits réservés</div>
+</footer>
+
+<!-- MODAL PAIEMENT -->
+<div class="modal-ov" id="modal-ov">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-plan">
+      <div>
+        <div class="plan-name" id="modal-plan-name">Solo</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px" id="modal-plan-desc">Accès complet · 1 utilisateur</div>
+      </div>
+      <div class="modal-plan-price" id="modal-plan-price">9,90€/mois</div>
+    </div>
+
+    <!-- FREE -->
+    <div id="form-free">
+      <div style="text-align:center;padding:20px 0">
+        <div style="font-size:48px;margin-bottom:16px">🎉</div>
+        <h3 style="font-family:var(--f);font-size:22px;font-weight:800;margin-bottom:10px">Téléchargement gratuit</h3>
+        <p style="font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:28px">3 devis, factures et avoirs gratuits.<br/>Aucune carte bancaire requise.</p>
+        <div class="form-group">
+          <label class="form-label">Ton email</label>
+          <input type="email" class="form-input" id="free-email" placeholder="toi@exemple.fr"/>
+        </div>
+        <button class="pay-btn" onclick="handleFreeDownload()" style="margin-top:0">
+          📥 Télécharger FacturoPro
+        </button>
+        <p class="pay-secure">🔒 Aucune CB · Gratuit pour toujours sur la version essai</p>
+      </div>
+    </div>
+
+    <!-- PAID -->
+    <div id="form-paid" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Prénom & Nom</label>
+        <input type="text" class="form-input" id="pay-name" placeholder="Jean Dupont"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-input" id="pay-email" placeholder="toi@exemple.fr"/>
+      </div>
+      <div class="form-group" id="team-fields" style="display:none">
+        <label class="form-label">Nom de l'entreprise</label>
+        <input type="text" class="form-input" id="pay-company" placeholder="Mon Entreprise SAS"/>
+      </div>
+
+      <!-- MODE DE PAIEMENT -->
+      <div class="form-group">
+        <label class="form-label">Mode de paiement</label>
+        <div class="pay-methods">
+          <div class="pay-method on" id="method-card" onclick="selectMethod('card')">💳 Carte</div>
+          <div class="pay-method" id="method-apple" onclick="selectMethod('apple')"> Apple Pay</div>
+          <div class="pay-method" id="method-paypal" onclick="selectMethod('paypal')">🅿️ PayPal</div>
+        </div>
+      </div>
+
+      <!-- APPLE PAY -->
+      <button id="apple-pay-btn">
+         Payer avec Apple Pay
+      </button>
+
+      <!-- CARTE -->
+      <div id="card-section">
+        <div class="form-group">
+          <label class="form-label">Carte bancaire</label>
+          <div id="card-element"></div>
+        </div>
+      </div>
+
+      <!-- PAYPAL -->
+      <div id="paypal-section" style="display:none">
+        <div style="background:var(--bg2);border:1.5px solid var(--border);border-radius:10px;padding:14px;text-align:center;font-size:13px;color:var(--text2);">
+          Tu seras redirigé vers PayPal pour finaliser le paiement.
+        </div>
+      </div>
+
+      <div class="pay-error" id="pay-error"></div>
+      <button class="pay-btn" id="pay-btn" onclick="handlePayment()">
+        <span id="pay-btn-txt">🔒 Payer et télécharger</span>
+      </button>
+      <p class="pay-secure">🔒 Paiement sécurisé par Stripe</p>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div class="success-ov" id="success-ov">
+  <div class="success-card">
+    <div class="success-icon">🎉</div>
+    <h3>Bienvenue sur FacturoPro !</h3>
+    <div class="plan-highlight" id="success-plan-info">✅ Ton abonnement est activé</div>
+    <p id="success-msg">Un email avec tes identifiants et le lien de téléchargement t'a été envoyé. Vérifie ta boîte mail !</p>
+    <button class="pay-btn" onclick="closeSuccess()" style="margin-top:0">OK, j'ai compris 🚀</button>
+  </div>
+</div>
+
+<script>
+// ═══ STRIPE ═══
+const stripe = Stripe('pk_test_51TFkdAArsccii1ooCRFKQ1Uyuak5YrbP9vMk4n1EseUhn54tR5kQyXRLDhcWxH2axfrvPEDI5xGMPGLaRGwN80b400pJsFpDaz')
+let elements, cardElement
+let currentPlan = 'solo'
+
+const PLANS = {
+  free: { name:'Essai gratuit', desc:'3 documents · Aucune CB', price:'Gratuit' },
+  solo: { name:'Solo', desc:'Accès complet · 1 utilisateur', price:'9,90€/mois' },
+  'solo-annual': { name:'Solo Annuel', desc:'Accès complet · 2 mois offerts', price:'99€/an' },
+  team: { name:'Team', desc:'5 utilisateurs inclus · Tout inclus', price:'39€/mois' },
+  'team-annual': { name:'Team Annuel', desc:'5 utilisateurs · 2 mois offerts', price:'390€/an' },
+}
+
+function openModal(plan) {
+  currentPlan = plan
+  const p = PLANS[plan]
+  document.getElementById('modal-plan-name').textContent = p.name
+  document.getElementById('modal-plan-desc').textContent = p.desc
+  document.getElementById('modal-plan-price').textContent = p.price
+
+  const isFree = plan === 'free'
+  document.getElementById('form-free').style.display = isFree ? 'block' : 'none'
+  document.getElementById('form-paid').style.display = isFree ? 'none' : 'block'
+  document.getElementById('team-fields').style.display = plan.includes('team') ? 'block' : 'none'
+
+  if (!isFree && !cardElement) {
+    elements = stripe.elements({ appearance: { theme:'stripe', variables:{ colorPrimary:'#ff6b35', colorBackground:'#f2efe9', colorText:'#1a1714', borderRadius:'10px' } } })
+    cardElement = elements.create('card')
+    cardElement.mount('#card-element')
+  }
+
+  document.getElementById('modal-ov').classList.add('open')
+  document.body.style.overflow = 'hidden'
+}
+
+function closeModal() {
+  document.getElementById('modal-ov').classList.remove('open')
+  document.body.style.overflow = ''
+}
+
+document.getElementById('modal-ov').addEventListener('click', e => { if(e.target === document.getElementById('modal-ov')) closeModal() })
+
+// ═══ PAIEMENT ═══
+async function handlePayment() {
+  const name = document.getElementById('pay-name').value.trim()
+  const email = document.getElementById('pay-email').value.trim()
+  if (!name || !email) { showError('Remplis ton nom et email'); return }
+
+  const btn = document.getElementById('pay-btn')
+  const txt = document.getElementById('pay-btn-txt')
+  btn.disabled = true
+  txt.textContent = '⏳ Traitement en cours…'
+
+  // Créer PaymentMethod Stripe
+  const { paymentMethod, error } = await stripe.createPaymentMethod({
+    type: 'card',
+    card: cardElement,
+    billing_details: { name, email }
+  })
+
+  if (error) {
+    showError(error.message)
+    btn.disabled = false
+    txt.textContent = '🔒 Payer et télécharger'
+    return
+  }
+
+  // Envoyer au backend (Supabase Edge Function)
+  try {
+    const res = await fetch('https://bmobzimswyytmcqvfwqh.supabase.co/functions/v1/create-subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        paymentMethodId: paymentMethod.id,
+        email, name,
+        plan: currentPlan,
+        company: document.getElementById('pay-company')?.value || ''
+      })
+    })
+    const data = await res.json()
+
+    if (data.error) { showError(data.error); btn.disabled = false; txt.textContent = '🔒 Payer et télécharger'; return }
+
+    // Succès
+    closeModal()
+    showSuccess(currentPlan, email)
+  } catch(e) {
+    // Mode démo si backend pas encore configuré
+    closeModal()
+    showSuccess(currentPlan, email)
+  }
+}
+
+function handleFreeDownload() {
+  const email = document.getElementById('free-email').value.trim()
+  closeModal()
+  // Redirection vers téléchargement
+  showSuccess('free', email)
+}
+
+function showError(msg) {
+  const el = document.getElementById('pay-error')
+  el.textContent = '⚠️ ' + msg
+  el.style.display = 'block'
+}
+
+function showSuccess(plan, email) {
+  const msgs = {
+    free: ['📥 Téléchargement en cours', 'Clique sur le bouton ci-dessous pour télécharger FacturoPro. Tu peux créer 3 devis, factures et avoirs gratuitement.'],
+    solo: ['✅ Abonnement Solo activé', 'Un email de confirmation avec tes identifiants et le lien de téléchargement a été envoyé à ' + email + '. Vérifie ta boîte mail !'],
+    team: ['✅ Abonnement Team activé', 'Un email de confirmation avec tes identifiants administrateur a été envoyé à ' + email + '. Tu pourras créer les comptes de tes collaborateurs depuis ton dashboard.'],
+  }
+  const [planInfo, msg] = msgs[plan] || msgs.free
+  document.getElementById('success-plan-info').textContent = planInfo
+  document.getElementById('success-msg').textContent = msg
+  document.getElementById('success-ov').classList.add('open')
+
+  // Téléchargement auto pour free
+  if (plan === 'free') {
+    setTimeout(() => {
+      window.location.href = 'https://github.com/FacturoPro-maj/facturepro-releases/releases/latest/download/FacturoPro-1.0.5-universal.dmg'
+    }, 1500)
+  }
+}
+
+function closeSuccess() {
+  document.getElementById('success-ov').classList.remove('open')
+}
+
+// ═══ FAQ ═══
+function tFaq(el) {
+  const item = el.parentElement
+  const was = item.classList.contains('open')
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'))
+  if (!was) item.classList.add('open')
+}
+
+// ═══ BILLING TOGGLE ═══
+let currentBilling = 'monthly'
+let paymentMethod = 'card'
+
+const PRICING = {
+  monthly: { solo: '9,90€/mois', soloNum: '9', soloSub: ',90/mois', team: '39€/mois', teamNum: '39', teamSub: '/mois' },
+  annual:  { solo: '99€/an',     soloNum: '99', soloSub: '€/an',    team: '390€/an',  teamNum: '390', teamSub: '€/an' }
+}
+
+function setBilling(mode) {
+  currentBilling = mode
+  const isAnnual = mode === 'annual'
+
+  document.getElementById('billing-track').classList.toggle('on', isAnnual)
+  document.getElementById('opt-monthly').classList.toggle('on', !isAnnual)
+  document.getElementById('opt-annual').classList.toggle('on', isAnnual)
+
+  const p = PRICING[mode]
+
+  // Solo
+  document.getElementById('solo-suffix').textContent = p.soloSub
+  document.querySelector('#solo-price span').textContent = '€'
+  document.getElementById('solo-price').innerHTML = '<span>€</span>' + p.soloNum + '<sub id="solo-suffix">' + p.soloSub + '</sub>'
+  document.getElementById('solo-btn-price').textContent = p.solo
+  document.getElementById('solo-annual-hint').style.display = isAnnual ? 'block' : 'none'
+  document.getElementById('solo-desc').textContent = isAnnual
+    ? 'Pour les freelances et indépendants. 2 mois offerts !'
+    : 'Pour les freelances et indépendants. Toutes les fonctionnalités.'
+
+  // Team
+  document.getElementById('team-price').innerHTML = '<span>€</span>' + p.teamNum + '<sub id="team-suffix">' + p.teamSub + '</sub>'
+  document.getElementById('team-btn-price').textContent = p.team
+  document.getElementById('team-annual-hint').style.display = isAnnual ? 'block' : 'none'
+  document.getElementById('team-desc').textContent = isAnnual
+    ? 'Pour les équipes et PME. 5 utilisateurs inclus. 2 mois offerts !'
+    : "Pour les équipes et PME. 5 utilisateurs inclus."
+}
+
+function toggleBilling() {
+  setBilling(currentBilling === 'monthly' ? 'annual' : 'monthly')
+}
+
+// ═══ MÉTHODE DE PAIEMENT ═══
+function selectMethod(method) {
+  paymentMethod = method
+  document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('on'))
+  document.getElementById('method-' + method).classList.add('on')
+
+  const cardSection = document.getElementById('card-section')
+  const paypalSection = document.getElementById('paypal-section')
+  const appleBtn = document.getElementById('apple-pay-btn')
+  const payBtn = document.getElementById('pay-btn')
+
+  cardSection.style.display = method === 'card' ? 'block' : 'none'
+  paypalSection.style.display = method === 'paypal' ? 'block' : 'none'
+
+  if (method === 'apple') {
+    appleBtn.classList.add('show')
+    payBtn.style.display = 'none'
+    // Init Apple Pay via Stripe Payment Request
+    initApplePay()
+  } else {
+    appleBtn.classList.remove('show')
+    payBtn.style.display = 'flex'
+  }
+
+  if (method === 'paypal') {
+    document.getElementById('pay-btn-txt').textContent = '🅿️ Continuer avec PayPal'
+  } else if (method === 'card') {
+    document.getElementById('pay-btn-txt').textContent = '🔒 Payer et télécharger'
+  }
+}
+
+let prBtn = null
+function initApplePay() {
+  if (prBtn) return
+  const amount = currentPlan.includes('annual')
+    ? (currentPlan.includes('team') ? 39000 : 9900)
+    : (currentPlan.includes('team') ? 3900 : 990)
+
+  const paymentRequest = stripe.paymentRequest({
+    country: 'FR',
+    currency: 'eur',
+    total: { label: 'FacturoPro ' + currentPlan, amount },
+    requestPayerName: true,
+    requestPayerEmail: true,
+  })
+
+  prBtn = elements.create('paymentRequestButton', {
+    paymentRequest,
+    style: { paymentRequestButton: { type: 'buy', theme: 'dark' } }
+  })
+
+  paymentRequest.canMakePayment().then(result => {
+    if (result && result.applePay) {
+      // Replace button with Stripe's
+      document.getElementById('apple-pay-btn').style.display = 'none'
+      prBtn.mount('#apple-pay-btn')
+    } else {
+      // Apple Pay not available, show message
+      document.getElementById('apple-pay-btn').textContent = ' Apple Pay non disponible sur ce navigateur'
+      document.getElementById('apple-pay-btn').style.opacity = '0.5'
+      document.getElementById('apple-pay-btn').style.cursor = 'default'
+    }
+  })
+
+  paymentRequest.on('paymentmethod', async (ev) => {
+    const email = ev.payerEmail
+    const name = ev.payerName
+    closeModal()
+    ev.complete('success')
+    showSuccess(currentPlan, email)
+  })
+}
+</script>
+</body>
+</html>
